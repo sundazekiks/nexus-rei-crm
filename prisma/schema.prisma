@@ -1,0 +1,149 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model campaign {
+  cid           Int          @id @default(autoincrement())
+  campaign_name String       @db.VarChar(30)
+  created_at    DateTime?    @default(now()) @db.Timestamp(6)
+  org_id        Int
+  organization  organization @relation(fields: [org_id], references: [oid], onDelete: Cascade, onUpdate: NoAction)
+  property      property[]
+
+  @@unique([org_id, campaign_name])
+}
+
+model default_campaigns {
+  did           Int    @id @default(autoincrement())
+  campaign_name String @unique @db.VarChar(30)
+}
+
+model default_statuses {
+  dsid        Int    @id @default(autoincrement())
+  status_name String @unique @db.VarChar(30)
+}
+
+model organization {
+  oid             Int               @id @default(autoincrement())
+  org_name        String            @unique @db.VarChar(30)
+  created_at      DateTime?         @default(now()) @db.Timestamp(6)
+  campaign        campaign[]
+  primary_contact primary_contact[]
+  property        property[]
+  status          status[]
+  accounts        Account[]
+  users           User[]
+}
+
+model primary_contact {
+  pcid         Int          @id @default(autoincrement())
+  first_name   String       @db.VarChar(30)
+  last_name    String?      @db.VarChar(30)
+  phone        String       @db.VarChar(30)
+  email        String?      @db.VarChar(255)
+  org_id       Int
+  organization organization @relation(fields: [org_id], references: [oid], onDelete: Cascade, onUpdate: NoAction)
+  property     property[]
+
+  @@unique([org_id, email])
+  @@unique([org_id, phone])
+}
+
+model property {
+  pid                     Int              @id @default(autoincrement())
+  property_street_address String           @db.VarChar(30)
+  property_city           String           @db.VarChar(30)
+  property_state          String           @db.VarChar(30)
+  property_postcode       String           @db.VarChar(30)
+  status_id               Int?
+  campaign_id             Int?
+  org_id                  Int
+  contact_id              Int?
+  campaign                campaign?        @relation(fields: [campaign_id], references: [cid], onUpdate: NoAction)
+  primary_contact         primary_contact? @relation(fields: [contact_id], references: [pcid], onUpdate: NoAction)
+  organization            organization     @relation(fields: [org_id], references: [oid], onDelete: Cascade, onUpdate: NoAction)
+  status                  status?          @relation(fields: [status_id], references: [sid], onUpdate: NoAction)
+}
+
+model status {
+  sid          Int          @id @default(autoincrement())
+  status_name  String       @db.VarChar(30)
+  created_at   DateTime?    @default(now()) @db.Timestamp(6)
+  org_id       Int
+  property     property[]
+  organization organization @relation(fields: [org_id], references: [oid], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([org_id, status_name])
+}
+
+model User {
+  id              String        @id
+  name            String
+  email           String
+  emailVerified   Boolean       @default(false)
+  image           String?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  sessions        Session[]
+  accounts        Account[]
+  organization    organization? @relation(fields: [organizationOid], references: [oid])
+  organizationOid Int?
+
+  @@unique([email])
+  @@map("user")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([token])
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String        @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime      @default(now())
+  updatedAt             DateTime      @updatedAt
+  organization          organization? @relation(fields: [organizationOid], references: [oid])
+  organizationOid       Int?
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verification")
+}
