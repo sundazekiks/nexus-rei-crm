@@ -13,6 +13,7 @@ import {
     DialogTitle,
 } from "@/components/ui/dialog";
 import { useLeadHelper } from "@/context/LeadHelperProvider";
+import { AddCampaign } from "./AddCampaign";
 
 function Row({
     label,
@@ -77,6 +78,7 @@ export function ViewLeadDialog() {
                         </Row>
                         <Row label="Campaign">
                             <IdBadge label="Campaign" id={lead.campaign_id} />
+                            <AddCampaign />
                         </Row>
                     </dl>
                 </section>
