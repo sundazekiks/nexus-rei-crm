@@ -2,7 +2,8 @@ import { Skeleton } from "@/components/ui/skeleton"
 import Contacts from "@/lib/dashboard/contacts-page"
 import { Suspense } from "react"
 
-export default function Page() {
+export default async function Page() {
+
     return (<div>
         <Suspense fallback={<Skeleton></Skeleton>}>
             <Contacts />

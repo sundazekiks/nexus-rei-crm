@@ -6,6 +6,7 @@ import {
     SidebarProvider,
     SidebarTrigger,
 } from "@/components/ui/sidebar";
+import { QueryProvider } from "@/lib/tanstack/queryProvider";
 
 export default function Layout({ children }: LayoutProps<"/dashboard">) {
     return (
@@ -21,7 +22,9 @@ export default function Layout({ children }: LayoutProps<"/dashboard">) {
                     <DashboardHeaderTitle />
                 </header>
                 <main className="flex flex-1 flex-col gap-4 p-4 md:p-6">
-                    {children}
+                    <QueryProvider>
+                        {children}
+                    </QueryProvider>
                 </main>
             </SidebarInset>
         </SidebarProvider>

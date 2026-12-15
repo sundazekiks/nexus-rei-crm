@@ -1,7 +1,13 @@
 "use client";
 
-import { primary_contact } from "@/generated/prisma/browser";
 import { useState, useEffect, useCallback } from "react";
+import { useQuery, keepPreviousData } from "@tanstack/react-query";
+import type { primary_contact } from "@/generated/prisma/browser";
+
+interface ContactsResponse {
+    data: primary_contact[];
+    totalCount: number;
+}
 
 export function useContacts() {
     const [page, setPage] = useState<number>(1);
@@ -9,15 +15,11 @@ export function useContacts() {
     const [search, setSearch] = useState("");
     const [debouncedSearch, setDebouncedSearch] = useState("");
 
-    const [data, setData] = useState<primary_contact[]>([]);
-    const [totalCount, setTotalCount] = useState(0);
-    const [isLoading, setIsLoading] = useState(true);
-    const [error, setError] = useState<string | null>(null);
-
     useEffect(() => {
         const timer = setTimeout(() => {
             setDebouncedSearch(search);
         }, 300);
+
         return () => clearTimeout(timer);
     }, [search]);
 
@@ -31,55 +33,38 @@ export function useContacts() {
         setPage(1);
     }, []);
 
-    useEffect(() => {
-        const controller = new AbortController();
+    const trimmedSearch = debouncedSearch.trim();
 
-        async function fetchContacts() {
-            setIsLoading(true);
-            setError(null);
+    const { data, isLoading, error } = useQuery<ContactsResponse>({
+        queryKey: ["contacts", { page, pageSize, search: trimmedSearch }],
+        queryFn: async ({ signal }) => {
+            const params = new URLSearchParams({
+                page: String(page),
+                pageSize: String(pageSize),
+            });
 
-            try {
-                const params = new URLSearchParams({
-                    page: String(page),
-                    pageSize: String(pageSize),
-                });
-
-                if (debouncedSearch.trim()) {
-                    params.set("search", debouncedSearch.trim());
-                }
-
-                const res = await fetch(`/api/contacts?${params.toString()}`, {
-                    signal: controller.signal,
-                });
-
-                if (!res.ok) {
-                    throw new Error(`Request failed with status ${res.status}`);
-                }
-
-                const json = await res.json();
-                setData(json.data ?? []);
-                setTotalCount(json.totalCount ?? 0);
-            } catch (err) {
-                if (err instanceof Error && err.name !== "AbortError") {
-                    setError(err.message || "Failed to load contacts");
-                }
-            } finally {
-                if (!controller.signal.aborted) {
-                    setIsLoading(false);
-                }
+            if (trimmedSearch) {
+                params.set("search", trimmedSearch);
             }
-        }
 
-        fetchContacts();
+            const res = await fetch(`/api/contacts?${params.toString()}`, {
+                signal,
+            });
 
-        return () => controller.abort();
-    }, [page, pageSize, debouncedSearch]);
+            if (!res.ok) {
+                throw new Error(`Request failed with status ${res.status}`);
+            }
+
+            return res.json();
+        },
+        placeholderData: keepPreviousData,
+    });
 
     return {
-        contacts: data,
-        totalCount,
+        contacts: data?.data ?? [],
+        totalCount: data?.totalCount ?? 0,
         isLoading,
-        error,
+        error: error ? error.message || "Failed to load contacts" : null,
         page,
         setPage,
         pageSize,

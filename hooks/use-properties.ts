@@ -1,12 +1,18 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import type { Property } from "@/lib/dashboard/properties";
 
 interface UsePropertiesOptions {
     initialPage?: number;
     initialPageSize?: number;
     debounceMs?: number;
+}
+
+interface PropertiesResponse {
+    properties: Property[];
+    totalCount: number;
 }
 
 export function useProperties({
@@ -19,12 +25,7 @@ export function useProperties({
     const [search, setSearch] = useState("");
     const [debouncedSearch, setDebouncedSearch] = useState("");
 
-    const [data, setData] = useState<Property[]>([]);
-    const [totalCount, setTotalCount] = useState(0);
-    const [isLoading, setIsLoading] = useState(true);
-    const [error, setError] = useState<string | null>(null);
-
-    // 1. Debounce search value without overwriting initialPage on mount
+    // Keep the debounce effect as-is
     useEffect(() => {
         const timer = setTimeout(() => {
             setDebouncedSearch(search);
@@ -33,7 +34,6 @@ export function useProperties({
         return () => clearTimeout(timer);
     }, [search, debounceMs]);
 
-    // Reset to page 1 only when search or pageSize explicitly changes
     const handleSearchChange = useCallback((value: string) => {
         setSearch(value);
         setPage(1);
@@ -44,56 +44,38 @@ export function useProperties({
         setPage(1);
     }, []);
 
-    // 2. Fetch data whenever page, pageSize, or debouncedSearch changes
-    useEffect(() => {
-        const controller = new AbortController();
+    const trimmedSearch = debouncedSearch.trim();
 
-        async function fetchProperties() {
-            setIsLoading(true);
-            setError(null);
+    const { data, isLoading, error } = useQuery<PropertiesResponse>({
+        queryKey: ["properties", { page, pageSize, search: trimmedSearch }],
+        queryFn: async ({ signal }) => {
+            const params = new URLSearchParams({
+                page: String(page),
+                pageSize: String(pageSize),
+            });
 
-            try {
-                const params = new URLSearchParams({
-                    page: String(page),
-                    pageSize: String(pageSize),
-                });
-
-                if (debouncedSearch.trim()) {
-                    params.set("search", debouncedSearch.trim());
-                }
-
-                const res = await fetch(`/api/properties?${params.toString()}`, {
-                    signal: controller.signal,
-                });
-
-                if (!res.ok) {
-                    throw new Error(`Request failed with status ${res.status}`);
-                }
-
-                const json = await res.json();
-                setData(json.properties ?? []);
-                setTotalCount(json.totalCount ?? 0);
-            } catch (err) {
-                if (err instanceof Error && err.name !== "AbortError") {
-                    setError(err.message || "Failed to load properties");
-                }
-            } finally {
-                if (!controller.signal.aborted) {
-                    setIsLoading(false);
-                }
+            if (trimmedSearch) {
+                params.set("search", trimmedSearch);
             }
-        }
 
-        fetchProperties();
+            const res = await fetch(`/api/properties?${params.toString()}`, {
+                signal,
+            });
 
-        return () => controller.abort();
-    }, [page, pageSize, debouncedSearch]);
+            if (!res.ok) {
+                throw new Error(`Request failed with status ${res.status}`);
+            }
+
+            return res.json();
+        },
+        placeholderData: keepPreviousData,
+    });
 
     return {
-        properties: data,
-        totalCount,
+        properties: data?.properties ?? [],
+        totalCount: data?.totalCount ?? 0,
         isLoading,
-        error,
+        error: error ? error.message || "Failed to load properties" : null,
         page,
         setPage,
         pageSize,
