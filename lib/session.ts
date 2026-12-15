@@ -9,4 +9,4 @@ export async function requireOrg() {
     if (!orgId) throw new Error("NO_ORGANIZATION"); // the lazy-create fallback goes here
 
     return { user: session.user, orgId };
-}
+}   
