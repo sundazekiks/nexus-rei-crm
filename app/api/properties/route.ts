@@ -3,7 +3,7 @@ import { getProperties } from "@/lib/data/property";
 
 const DEFAULT_PAGE_NUM = 1;
 const DEFAULT_PAGE_SIZE = 10;
-const MAX_PAGE_SIZE = 11;
+const MAX_PAGE_SIZE = 50;
 
 export async function GET(request: NextRequest) {
     try {
@@ -18,7 +18,8 @@ export async function GET(request: NextRequest) {
 
         return NextResponse.json({
             properties: properties,
-            totalPages: Math.ceil(totalCount / pageSize)
+            totalPages: Math.ceil(totalCount / pageSize),
+            totalCount
         });
     } catch (err) {
         // TODO : handle 401 errs from requireOrg

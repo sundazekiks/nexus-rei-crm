@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionCookie } from "better-auth/cookies";
 
-const AUTH_PAGES = ["/login", "/signup"];
+const AUTH_PAGES = ["/", "login", "/signup"];
 
 export function proxy(request: NextRequest) {
     const { pathname, search } = request.nextUrl;
@@ -15,7 +15,7 @@ export function proxy(request: NextRequest) {
 
     // Everything else matched below requires a session
     if (!hasSession && !isAuthPage) {
-        const url = new URL("/login", request.url);
+        const url = new URL("/", request.url);
         url.searchParams.set("callbackUrl", pathname + search);
         return NextResponse.redirect(url);
     }

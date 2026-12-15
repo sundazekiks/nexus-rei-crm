@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { PrismaClientKnownRequestError } from "@prisma/client/runtime/client";
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
+import { getCampaigns } from "@/lib/data/campaign";
 
 
 interface IAllCamps {
@@ -124,8 +125,11 @@ async function SessionChecker() {
     console.log(session);
 }
 
+async function GetCampaigns() {
+    await getCampaigns();
+}
 
-AccountSignIn().then(async () => await prisma.$disconnect()).catch(async (e) => {
+GetCampaigns().then(async () => await prisma.$disconnect()).catch(async (e) => {
     console.error(e);
     await prisma.$disconnect();
     process.exit(1);

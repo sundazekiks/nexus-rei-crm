@@ -5,7 +5,9 @@ import { Prisma } from '@/generated/prisma/client';
 
 export async function getProperties(page: number, pageSize: number, search?: string) {
     const clean = search?.trim().replace(/^["']+|["']+$/g, "") ?? "";
+
     const { orgId } = await requireOrg();
+
     const where: Prisma.propertyWhereInput = {
         org_id: orgId,
         ...(clean ? {
@@ -21,7 +23,7 @@ export async function getProperties(page: number, pageSize: number, search?: str
     const [properties, totalCount] = await Promise.all([
         prisma.property.findMany({
             where,
-            include: { primary_contact: true },
+            include: { primary_contact: true, campaign: true, status: true },
             orderBy: { pid: "asc" },
             skip: (page - 1) * pageSize,
             take: pageSize

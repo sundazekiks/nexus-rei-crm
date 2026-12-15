@@ -13,7 +13,8 @@ export const auth = betterAuth({
                 type: "number",
                 required: false,
                 input: false
-            }
+            },
+
         }
     },
     emailAndPassword: { enabled: true, autoSignIn: false },
@@ -22,6 +23,8 @@ export const auth = betterAuth({
         user: {
             create: {
                 after: async (user) => {
+
+                    // TODO: fix this, make a table for invitation to generate a invite link for users in an organization
                     if (user.organizationOid) {
                         const addToExistingOrg = await prisma.$transaction(async (ctx) => {
                             const existingOrg = await ctx.organization.findFirst({ where: { oid: user.organizationOid as number } });
@@ -37,7 +40,6 @@ export const auth = betterAuth({
                             data: {
                                 organizationOid: newOrg.oid
                             }
-
                         })
                     })
                 }
