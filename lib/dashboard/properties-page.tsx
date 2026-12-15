@@ -24,6 +24,7 @@ import {
 
 import { useProperties } from "@/hooks/use-properties";
 import type { Property } from "@/lib/dashboard/properties";
+import { useLeadHelper } from "@/context/LeadHelperProvider";
 
 
 const PAGE_SIZES = [10, 20, 50];
@@ -89,6 +90,7 @@ function SkeletonRows({ count }: { count: number }) {
 }
 
 export default function Properties() {
+    const { toggleOpenLead, leadSetter } = useLeadHelper()
     const {
         properties,
         totalCount,
@@ -173,7 +175,10 @@ export default function Properties() {
                                 </TableRow>
                             ) : (
                                 properties.map((p) => (
-                                    <TableRow key={p.pid}>
+                                    <TableRow key={p.pid} onClick={() => {
+                                        leadSetter(p)
+                                        toggleOpenLead();
+                                    }}>
                                         <TableCell className="text-muted-foreground">
                                             {p.pid}
                                         </TableCell>
