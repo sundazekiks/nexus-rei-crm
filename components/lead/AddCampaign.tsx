@@ -11,7 +11,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select";
-import { campaign, primary_contact } from "@/generated/prisma/client";
+import { campaign } from "@/generated/prisma/client";
 
 export type Campaign = {
     id: number;
@@ -72,7 +72,10 @@ export function AddCampaign({ onAdd, defaultCampaignId }: AddCampaignProps) {
         setSaving(true);
         setError(null);
         try {
-            await onAdd?.(Number(selected));
+            const res = await fetch("/api/campaigns", {
+                method: "put",
+                body: JSON.stringify({ selected })
+            })
         } catch (err) {
             setError(
                 err instanceof Error

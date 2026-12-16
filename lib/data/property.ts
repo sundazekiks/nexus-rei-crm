@@ -1,12 +1,20 @@
 import { prisma } from '@/lib/prisma';
 import { requireOrg } from '../session';
 import { Prisma } from '@/generated/prisma/client';
+import { cacheResource, getCachedResource } from '../cache/cache';
 
 
-export async function getProperties(page: number, pageSize: number, search?: string) {
+export async function getProperties(page: number, pageSize: number, search: string) {
     const clean = search?.trim().replace(/^["']+|["']+$/g, "") ?? "";
 
     const { orgId } = await requireOrg();
+
+    // check cache and return
+    const isCached = await getCachedResource(orgId, 'property', { page, pageSize, search: clean });
+
+    if (isCached.hit) {
+        return { properties: isCached.data.properties, totalCount: isCached.data.totalCount };
+    }
 
     const where: Prisma.propertyWhereInput = {
         org_id: orgId,
@@ -30,6 +38,9 @@ export async function getProperties(page: number, pageSize: number, search?: str
         }),
         prisma.property.count({ where })
     ])
+
+    // save cache
+    await cacheResource(orgId, 'property', { page, pageSize, search: clean }, { properties, totalCount });
 
     return { properties, totalCount }
 }

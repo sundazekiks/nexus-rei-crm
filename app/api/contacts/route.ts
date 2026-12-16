@@ -16,7 +16,7 @@ export async function GET(request: NextRequest) {
         );
         const search = searchParams.get("search") ?? "";
         const { contacts, totalCount } = await getContacts(page, pageSize, search);
-        console.log("From contacts: ", 1)
+
         return NextResponse.json({ data: contacts, totalPages: Math.ceil(totalCount / pageSize), totalCount })
 
     } catch (err) {

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionCookie } from "better-auth/cookies";
 
-const AUTH_PAGES = ["/", "login", "/signup"];
+const AUTH_PAGES = ["/", "/login", "/signup"];
 
 export function proxy(request: NextRequest) {
     const { pathname, search } = request.nextUrl;
