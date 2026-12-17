@@ -23,9 +23,12 @@ type AddCampaignProps = {
     onAdd?: (campaignId: number) => Promise<void> | void;
     /** Campaign id already assigned, used as the initial selection. */
     defaultCampaignId?: number | null;
+    // Assign it to lead
+    leadId: number
 };
 
-export function AddCampaign({ onAdd, defaultCampaignId }: AddCampaignProps) {
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export function AddCampaign({ onAdd, defaultCampaignId, leadId }: AddCampaignProps) {
     const [campaigns, setCampaigns] = useState<campaign[]>([]);
     const [selected, setSelected] = useState<string | null>(
         defaultCampaignId != null ? String(defaultCampaignId) : null,
@@ -68,13 +71,14 @@ export function AddCampaign({ onAdd, defaultCampaignId }: AddCampaignProps) {
     async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
         e.preventDefault();
         if (!selected) return;
-
+        console.log(selected)
         setSaving(true);
         setError(null);
         try {
-            const res = await fetch("/api/campaigns", {
+            // eslint-disable-next-line @typescript-eslint/no-unused-vars
+            const res = await fetch("/api/properties", {
                 method: "put",
-                body: JSON.stringify({ selected })
+                body: JSON.stringify({ selected, leadId })
             })
         } catch (err) {
             setError(
@@ -117,13 +121,11 @@ export function AddCampaign({ onAdd, defaultCampaignId }: AddCampaignProps) {
                         />
                     </SelectTrigger>
                     <SelectContent>
-                        {campaigns.map((c) => {
-                            console.log(campaigns)
-                            return (<SelectItem key={c.cid} value={String(c.cid)}>
-                                {c.campaign_name}
-                            </SelectItem>
-                            )
-                        })}
+                        {campaigns.map((c) => (<SelectItem key={c.cid} value={String(c.cid)}>
+                            {c.campaign_name}
+                        </SelectItem>
+
+                        ))}
                     </SelectContent>
                 </Select>
             </div>

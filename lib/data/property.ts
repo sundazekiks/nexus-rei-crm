@@ -1,7 +1,8 @@
 import { prisma } from '@/lib/prisma';
 import { requireOrg } from '../session';
 import { Prisma } from '@/generated/prisma/client';
-import { cacheResource, getCachedResource } from '../cache/cache';
+import { cacheResource, getCachedResource, invalidateOrgResource } from '../cache/cache';
+
 
 
 export async function getProperties(page: number, pageSize: number, search: string) {
@@ -48,4 +49,25 @@ export async function getProperties(page: number, pageSize: number, search: stri
 export async function getProperty(pid: number) {
     const { orgId } = await requireOrg();
     return prisma.property.findFirst({ where: { pid, org_id: orgId } });
+}
+
+export async function updatePropertyCampaign(cid: number, pid: number) {
+    const { orgId } = await requireOrg();
+
+    const update = await prisma.$transaction(async (tx) => {
+        const campaign = await tx.campaign.findFirst({ where: { cid }, select: { cid: true } })
+
+        if (!campaign) throw new Error("Campaign not found");
+        const updatePropCampaign = await tx.property.update({
+            where: { pid, org_id: orgId },
+            data: { campaign_id: cid }
+        })
+        // if (updatePropCampaign.count === 0) throw new Error("Property not found");
+        if (!updatePropCampaign) throw new Error("Property not found");
+        return { updated: updatePropCampaign, succes: true }
+    })
+    if (update.succes === false) throw new Error("Error updating property");
+
+    await invalidateOrgResource(orgId, 'property');
+    return update;
 }

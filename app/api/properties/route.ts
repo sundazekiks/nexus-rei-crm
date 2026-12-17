@@ -1,5 +1,5 @@
 import { NextResponse, NextRequest } from "next/server";
-import { getProperties } from "@/lib/data/property";
+import { getProperties, updatePropertyCampaign } from "@/lib/data/property";
 import { addLead, type ILead } from "@/lib/helpers/lead";
 
 const DEFAULT_PAGE_NUM = 1;
@@ -99,5 +99,23 @@ export async function POST(request: NextRequest) {
             { message: "Couldn't create the lead" },
             { status: 500 },
         );
+    }
+}
+
+interface PropertyCampaignUpdateProps {
+    selected: number
+    leadId: number
+}
+
+export async function PUT(request: NextRequest) {
+    let body: PropertyCampaignUpdateProps;
+    try {
+        body = await request.json();
+        const update = await updatePropertyCampaign(Number(body.selected), Number(body.leadId));
+
+        return NextResponse.json({ ...update, data: Date.now() })
+    } catch (err) {
+        console.error("PUT: /campaigns failed: ", err)
+        return NextResponse.json({ message: "Invalid JSON body" }, { status: 400 });
     }
 }

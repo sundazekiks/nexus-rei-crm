@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
 import { cacheResource, getCachedResource, invalidateOrgResource } from '@/lib/cache/cache';
 import { redis } from '@/lib/redis'
 
@@ -24,12 +25,15 @@ async function main() {
 
     // console.log(cached)
 
-    const stream = redis.scanStream({ match: 'org:33:property:*' })
-
+    const stream = redis.scanStream({ match: '*', count: 100 });
+    const keyToDel: string[] = []
     for await (const keys of stream) {
-        console.log(keys)
+        if (keys.length > 0) {
+            console.log('Found keys:', keys);
+            // keyToDel.push(...keys)
+        }
     }
-
+    // await redis.del(...keyToDel)
     // await invalidateOrgResource(33, 'property')
 }
 
