@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/dialog";
 import { useLeadHelper } from "@/context/LeadHelperProvider";
 import { AddCampaign } from "./AddCampaign";
+import { useState } from "react";
 
 function Row({
     label,
@@ -44,7 +45,7 @@ function IdBadge({ label, id }: { label: string; id: number | null }) {
 
 export function ViewLeadDialog() {
     const { lead, openLead, toggleOpenLead } = useLeadHelper();
-
+    const [refreshKey, setRefreshKey] = useState(0);
     // Nothing to show until a lead has been selected
     if (!lead) return null;
 
@@ -57,7 +58,12 @@ export function ViewLeadDialog() {
         <Dialog
             open={openLead}
             onOpenChange={(next) => {
-                if (next !== openLead) toggleOpenLead();
+                if (next !== openLead) {
+                    toggleOpenLead();
+                }
+                if (!next) {
+                    setRefreshKey((k) => k + 1); // triggers a re-render on close
+                }
             }}
         >
             <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md">
@@ -78,7 +84,7 @@ export function ViewLeadDialog() {
                         </Row>
                         <Row label="Campaign">
                             <IdBadge label="Campaign" id={lead.campaign_id} />
-                            <AddCampaign />
+                            <AddCampaign leadId={lead.pid} />
                         </Row>
                     </dl>
                 </section>

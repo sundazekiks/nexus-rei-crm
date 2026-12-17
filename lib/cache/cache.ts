@@ -29,7 +29,7 @@ export async function cacheResource<T>(orgId: number,
     data: T
 ) {
     const key = buildOrgCache(orgId, resource, query);
-    await redis.set(key, JSON.stringify(data), "EX", 60);
+    await redis.set(key, JSON.stringify(data), "EX", 300);
 }
 
 export async function getCachedResource(orgId: number,
